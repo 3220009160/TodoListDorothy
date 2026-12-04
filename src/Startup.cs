@@ -32,7 +32,7 @@ namespace DesktopTodo
             {
                 shell = OpenShell(); link = Shortcut(shell);
                 Put(link, "TargetPath", Executable); Put(link, "WorkingDirectory", AppDomain.CurrentDomain.BaseDirectory);
-                Put(link, "Description", "桌面清单 · 便携待办"); Put(link, "WindowStyle", 7);
+                Put(link, "Description", Strings.Get("ShortcutDescription")); Put(link, "WindowStyle", 7);
                 link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
             }
             finally { if (link != null) Marshal.FinalReleaseComObject(link); if (shell != null) Marshal.FinalReleaseComObject(shell); }

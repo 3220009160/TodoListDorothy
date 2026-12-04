@@ -34,13 +34,13 @@ namespace DesktopTodo
             bool created;
             using (Mutex mutex = new Mutex(true, "Local\\DesktopTodo-" + key, out created))
             {
-                if (!created) { MessageBox.Show("桌面清单已在运行，可在桌面或右下角托盘找到它。", "桌面清单"); return 0; }
+                if (!created) { MessageBox.Show(Strings.Get("AlreadyRunning"), Strings.Get("AppTitle")); return 0; }
                 try
                 {
                     Application app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                     app.DispatcherUnhandledException += delegate(object sender, DispatcherUnhandledExceptionEventArgs e)
                     {
-                        MessageBox.Show("操作未完成：" + e.Exception.Message, "桌面清单", MessageBoxButton.OK, MessageBoxImage.Error);
+                        MessageBox.Show(Strings.Format("OperationFailed", e.Exception.Message), Strings.Get("AppTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
                         e.Handled = true;
                     };
                     app.Run(new TodoWindow(new StateStore(data)));
@@ -48,7 +48,7 @@ namespace DesktopTodo
                 }
                 catch (Exception e)
                 {
-                    MessageBox.Show("无法启动桌面清单：\n" + e.Message, "桌面清单", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show(Strings.Format("StartFailed", e.Message), Strings.Get("AppTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
                     return 1;
                 }
                 finally { mutex.ReleaseMutex(); }
@@ -84,9 +84,10 @@ namespace DesktopTodo
         internal TodoWindow(StateStore dataStore)
         {
             store = dataStore; state = store.Load();
+            Strings.Language = state.Language;
             // Check folder writability before presenting editable tasks.
             store.Save(state);
-            Title = "桌面清单"; Width = 300; Height = 56; MinHeight = 56; MaxHeight = 680;
+            Title = Strings.Get("AppTitle"); Width = 300; Height = 56; MinHeight = 56; MaxHeight = 680;
             WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize;
             AllowsTransparency = true; Background = Brushes.Transparent;
             ShowInTaskbar = false; ShowActivated = false; Topmost = false;
@@ -130,11 +131,13 @@ namespace DesktopTodo
             Find<Button>("DataButton").Click += delegate { OpenDataFolder(); };
             Find<Button>("CompletedButton").Click += delegate { Change(delegate(AppState s) { s.ShowCompleted = !s.ShowCompleted; }); };
             Find<Button>("UndoButton").Click += delegate { UndoDelete(); };
+            Find<Button>("LanguageChineseButton").Click += delegate { SetLanguage("zh-CN"); };
+            Find<Button>("LanguageEnglishButton").Click += delegate { SetLanguage("en"); };
             CheckBox startup = Find<CheckBox>("StartupCheck");
             startup.Click += delegate
             {
-                try { Startup.SetEnabled(startup.IsChecked == true); SetStatus(startup.IsChecked == true ? "已设置开机自动显示" : "已关闭开机自动显示"); }
-                catch (Exception e) { SyncStartup(); SetStatus("启动设置未保存：" + e.Message); }
+                try { Startup.SetEnabled(startup.IsChecked == true); SetStatus(Strings.Get(startup.IsChecked == true ? "StartupEnabled" : "StartupDisabled")); }
+                catch (Exception e) { SyncStartup(); SetStatus(Strings.Format("StartupFailed", e.Message)); }
             };
             settingsSave = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
             settingsSave.Tick += delegate { settingsSave.Stop(); SaveAppearance(); };
@@ -167,11 +170,11 @@ namespace DesktopTodo
             Loaded += delegate
             {
                 ready = true; ConnectDesktop();
-                if (!String.IsNullOrEmpty(store.RecoveryNotice)) MessageBox.Show(store.RecoveryNotice, "桌面清单 · 数据恢复");
+                if (!String.IsNullOrEmpty(store.RecoveryNotice)) MessageBox.Show(store.RecoveryNotice, Strings.Get("RecoveryTitle"));
             };
             Closing += delegate { shuttingDown = true; settingsSave.Stop(); CommitOpacityInput(); CommitColorInput(); CommitIconColorInput(); SaveAppearance(); if (heartbeat != null) heartbeat.Stop(); if (tray != null) tray.Dispose(); };
             Closed += delegate { Application.Current.Shutdown(); };
-            CreateTray(); ApplyAppearance(state.BackgroundOpacity,selectedColor); RenderLockState(); Render(); SyncStartup();
+            CreateTray(); ApplyAppearance(state.BackgroundOpacity,selectedColor); ApplyLanguage(); SyncStartup();
             heartbeat = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
             heartbeat.Tick += delegate
             {
@@ -184,15 +187,42 @@ namespace DesktopTodo
 
         private void CreateTray()
         {
-            tray = new Forms.NotifyIcon { Text = "桌面清单 · 固定在桌面", Icon = System.Drawing.Icon.ExtractAssociatedIcon(Startup.Executable), Visible = true };
+            tray = new Forms.NotifyIcon { Text = Strings.Get("TrayTitle"), Icon = System.Drawing.Icon.ExtractAssociatedIcon(Startup.Executable), Visible = true };
             Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("显示清单 / 重新连接桌面", null, delegate { Show(); ConnectDesktop(); });
-            trayLock = new Forms.ToolStripMenuItem("锁定位置"); trayLock.Click += delegate { SetLocked(!state.PositionLocked); }; menu.Items.Add(trayLock);
-            menu.Items.Add("移回主屏幕", null, delegate { MoveHome(); });
+            menu.Items.Add(Strings.Get("Reconnect"), null, delegate { Show(); ConnectDesktop(); }).Tag="Reconnect";
+            trayLock = new Forms.ToolStripMenuItem(Strings.Get("LockPosition")) { Tag="LockPosition" }; trayLock.Click += delegate { SetLocked(!state.PositionLocked); }; menu.Items.Add(trayLock);
+            menu.Items.Add(Strings.Get("MoveHome"), null, delegate { MoveHome(); }).Tag="MoveHome";
             menu.Items.Add(new Forms.ToolStripSeparator());
-            menu.Items.Add("打开数据文件夹", null, delegate { OpenDataFolder(); });
-            menu.Items.Add("退出", null, delegate { Close(); });
+            menu.Items.Add(Strings.Get("OpenData"), null, delegate { OpenDataFolder(); }).Tag="OpenData";
+            menu.Items.Add(Strings.Get("Exit"), null, delegate { Close(); }).Tag="Exit";
             tray.ContextMenuStrip = menu; tray.DoubleClick += delegate { Show(); ConnectDesktop(); };
+        }
+
+        private void SetLanguage(string language)
+        {
+            language = Strings.Normalize(language);
+            if (state.Language == language) return;
+            if (!Change(delegate(AppState s) { s.Language=language; }, false)) return;
+            ApplyLanguage();
+            SetStatus(Strings.Get("LanguageSaved"));
+        }
+
+        private void ApplyLanguage()
+        {
+            Strings.Language = state.Language;
+            Language = XmlLanguage.GetLanguage(state.Language);
+            Title = Strings.Get("AppTitle");
+            foreach (string key in Strings.Keys) view.Resources["L."+key]=Strings.Get(key);
+            Button chinese=Find<Button>("LanguageChineseButton"), english=Find<Button>("LanguageEnglishButton");
+            chinese.FontWeight=state.Language=="zh-CN"?FontWeights.SemiBold:FontWeights.Normal;
+            english.FontWeight=state.Language=="en"?FontWeights.SemiBold:FontWeights.Normal;
+            chinese.SetResourceReference(Control.ForegroundProperty,state.Language=="zh-CN"?"IconAccent":"Ink");
+            english.SetResourceReference(Control.ForegroundProperty,state.Language=="en"?"IconAccent":"Ink");
+            Find<TextBlock>("PickerTargetLabel").Text=Strings.Get(editingIconColor?"IconPicker":"BackgroundPicker");
+            tray.Text=Strings.Get("TrayTitle");
+            foreach (Forms.ToolStripItem item in tray.ContextMenuStrip.Items)
+                if(item.Tag is string)item.Text=Strings.Get((string)item.Tag);
+            RenderLockState(); Render();
         }
 
         private void OpenDataFolder()
@@ -252,7 +282,7 @@ namespace DesktopTodo
             catch (Exception e)
             {
                 Hide();
-                tray.BalloonTipTitle = "桌面清单暂时无法连接桌面";
+                tray.BalloonTipTitle = Strings.Get("DesktopUnavailable");
                 tray.BalloonTipText = e.Message; tray.ShowBalloonTip(6000);
             }
         }
@@ -269,7 +299,7 @@ namespace DesktopTodo
 
         private void MoveHome()
         {
-            if (state.PositionLocked) { SetStatus("先解锁位置，再移动清单"); return; }
+            if (state.PositionLocked) { SetStatus(Strings.Get("UnlockFirst")); return; }
             NativeDesktop.Rect r; NativeDesktop.GetWindowRect(hwnd, out r);
             System.Drawing.Rectangle area = Forms.Screen.PrimaryScreen.WorkingArea;
             MoveClamped(area.Right-(r.Right-r.Left)-38, area.Top+65); SavePosition();
@@ -312,7 +342,7 @@ namespace DesktopTodo
         {
             AppState next = state.Clone(); update(next);
             try { store.Save(next); state = next; if (render) Render(); SetStatus(""); return true; }
-            catch (Exception e) { SetStatus("未保存："+e.Message); return false; }
+            catch (Exception e) { SetStatus(Strings.Format("SaveFailed", e.Message)); return false; }
         }
 
         private void AddTask()
@@ -350,7 +380,7 @@ namespace DesktopTodo
             if(syncingAppearance)return;
             double percent;string text=Find<TextBox>("OpacityInput").Text.Trim().TrimEnd('%');
             if(!Double.TryParse(text,NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out percent)||Double.IsNaN(percent)||percent<0||percent>100)
-            { Find<TextBox>("OpacityInput").Text=(Find<Slider>("OpacitySlider").Value).ToString("0.#",CultureInfo.InvariantCulture);SetStatus("请输入 0–100 的不透明度");return; }
+            { Find<TextBox>("OpacityInput").Text=(Find<Slider>("OpacitySlider").Value).ToString("0.#",CultureInfo.InvariantCulture);SetStatus(Strings.Get("InvalidOpacity"));return; }
             Find<Slider>("OpacitySlider").Value=Math.Round(percent,1);SaveAppearance();
         }
 
@@ -359,7 +389,7 @@ namespace DesktopTodo
             if(syncingAppearance)return;
             RgbColor color;
             if(!ColorMath.TryParse(Find<TextBox>("ColorHexInput").Text,out color))
-            { Find<TextBox>("ColorHexInput").Text=selectedColor;SetStatus("请输入六位颜色值，例如 #486A82");return; }
+            { Find<TextBox>("ColorHexInput").Text=selectedColor;SetStatus(Strings.Get("InvalidColor"));return; }
             if(color.Hex!=selectedColor)
             {
                 selectedColor=color.Hex;
@@ -378,7 +408,7 @@ namespace DesktopTodo
         {
             if(syncingAppearance)return;RgbColor color;
             if(!ColorMath.TryParse(Find<TextBox>("IconColorHexInput").Text,out color))
-            {Find<TextBox>("IconColorHexInput").Text=EffectiveIconColor();SetStatus("请输入六位图标颜色值");return;}
+            {Find<TextBox>("IconColorHexInput").Text=EffectiveIconColor();SetStatus(Strings.Get("InvalidIconColor"));return;}
             if(color.Hex==EffectiveIconColor())return;
             selectedIconColor=color.Hex;ApplyAppearance(Find<Slider>("OpacitySlider").Value/100,selectedColor);ResetPickerHsv();SaveAppearance();
         }
@@ -388,7 +418,7 @@ namespace DesktopTodo
             StackPanel picker=Find<StackPanel>("ColorPickerPanel");
             if(picker.Visibility==Visibility.Visible && editingIconColor==icons){picker.Visibility=Visibility.Collapsed;return;}
             editingIconColor=icons;
-            Find<TextBlock>("PickerTargetLabel").Text=icons?"图标色盘":"背景色盘";
+            Find<TextBlock>("PickerTargetLabel").Text=Strings.Get(icons?"IconPicker":"BackgroundPicker");
             picker.Visibility=Visibility.Visible;ResizeToContent();UpdateLayout();ResetPickerHsv();
         }
 
@@ -468,11 +498,11 @@ namespace DesktopTodo
             active.Children.Clear(); complete.Children.Clear();
             foreach (TaskItem item in state.Tasks) (item.Done ? complete : active).Children.Add(TaskRow(item));
             int pending = state.Tasks.Count(t => !t.Done), done = state.Tasks.Count-pending;
-            Find<TextBlock>("CountText").Text = pending + " 项";
+            Find<TextBlock>("CountText").Text = Strings.Format(pending==1?"CountOne":"CountMany",pending);
             Find<Grid>("TaskHeading").Visibility=pending>0?Visibility.Visible:Visibility.Collapsed;
             Find<ScrollViewer>("TaskScroll").Visibility=state.Tasks.Count>0?Visibility.Visible:Visibility.Collapsed;
             Button completed = Find<Button>("CompletedButton");
-            completed.Content = (state.ShowCompleted ? "－" : "＋") + "  已完成 · " + done;
+            completed.Content = (state.ShowCompleted ? "－" : "＋") + "  " + Strings.Get("Completed") + " · " + done;
             completed.Visibility = done>0 ? Visibility.Visible : Visibility.Collapsed;
             complete.Visibility = state.ShowCompleted ? Visibility.Visible : Visibility.Collapsed;
             Find<Button>("UndoButton").Visibility = deletedTask != null ? Visibility.Visible : Visibility.Collapsed;
@@ -483,7 +513,7 @@ namespace DesktopTodo
         {
             Find<System.Windows.Shapes.Path>("LockIcon").Data = Geometry.Parse(state.PositionLocked ? "M 5,7 L 5,4 C 5,0 12,0 12,4 L 12,7 M 4,7 L 14,7 L 14,15 L 4,15 Z M 9,10 L 9,12" : "M 5,7 L 5,4 C 5,0 12,0 12,4 M 4,7 L 14,7 L 14,15 L 4,15 Z M 9,10 L 9,12");
             Find<System.Windows.Shapes.Path>("LockIcon").SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,state.PositionLocked?"IconAccent":"IconInk");
-            Find<Button>("LockButton").ToolTip = state.PositionLocked ? "点击解锁位置" : "点击锁定位置";
+            Find<Button>("LockButton").ToolTip = Strings.Get(state.PositionLocked ? "UnlockHint" : "LockHint");
             Find<Grid>("DragHeader").Cursor = state.PositionLocked ? Cursors.Arrow : Cursors.SizeAll;
             if (trayLock != null) trayLock.Checked=state.PositionLocked;
         }
@@ -509,16 +539,16 @@ namespace DesktopTodo
                 dot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,"IconInk");
                 Canvas.SetLeft(dot,i*5+0.2);Canvas.SetTop(dot,0.2);dots.Children.Add(dot);
             }
-            Button more = new Button { Content=dots, Width=43, Padding=new Thickness(5,2,5,2), Margin=new Thickness(1,6,5,6), Background=Brushes.Transparent, ToolTip="编辑或删除" };
-            System.Windows.Automation.AutomationProperties.SetName(more,"编辑或删除任务");
+            Button more = new Button { Content=dots, Width=43, Padding=new Thickness(5,2,5,2), Margin=new Thickness(1,6,5,6), Background=Brushes.Transparent, ToolTip=Strings.Get("TaskMenuHint") };
+            System.Windows.Automation.AutomationProperties.SetName(more,Strings.Get("TaskMenuName"));
             Grid.SetColumn(more,1); row.Children.Add(more);
             ContextMenu menu = new ContextMenu { FontFamily=FontFamily };
-            MenuItem edit = new MenuItem { Header="编辑任务" }; edit.Click += delegate { EditTask(item,row,check,more); };
-            MenuItem delete = new MenuItem { Header="删除任务" }; delete.Click += delegate
+            MenuItem edit = new MenuItem { Header=Strings.Get("EditTask") }; edit.Click += delegate { EditTask(item,row,check,more); };
+            MenuItem delete = new MenuItem { Header=Strings.Get("DeleteTask") }; delete.Click += delegate
             {
                 TaskItem removed=item.Clone(); int index=state.Tasks.FindIndex(t=>t.Id==item.Id);
                 if (Change(delegate(AppState s) { s.Tasks.RemoveAll(t=>t.Id==item.Id); }))
-                { deletedTask=removed; deletedIndex=index; Find<Button>("UndoButton").Visibility=Visibility.Visible; SetStatus("已删除 · 可以撤销"); }
+                { deletedTask=removed; deletedIndex=index; Find<Button>("UndoButton").Visibility=Visibility.Visible; SetStatus(Strings.Get("TaskDeleted")); }
             };
             menu.Items.Add(edit); menu.Items.Add(delete);
             more.Click += delegate { menu.PlacementTarget=more; menu.IsOpen=true; };
@@ -528,7 +558,7 @@ namespace DesktopTodo
         private void EditTask(TaskItem item, Grid row, CheckBox check, Button more)
         {
             check.Visibility=Visibility.Collapsed; more.Visibility=Visibility.Collapsed;
-            TextBox editor = new TextBox { Text=item.Text, MaxLength=1000, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(10,8,10,8), ToolTip="回车保存，Esc 取消" };
+            TextBox editor = new TextBox { Text=item.Text, MaxLength=1000, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(10,8,10,8), ToolTip=Strings.Get("EditHint") };
             Grid.SetColumnSpan(editor,2); row.Children.Add(editor); bool finished=false;
             Action save=delegate
             {
@@ -545,7 +575,7 @@ namespace DesktopTodo
         {
             if (deletedTask==null) return; TaskItem item=deletedTask;
             if (Change(delegate(AppState s) { s.Tasks.Insert(Math.Min(deletedIndex,s.Tasks.Count),item); }))
-            { deletedTask=null; Find<Button>("UndoButton").Visibility=Visibility.Collapsed; SetStatus("已恢复任务"); }
+            { deletedTask=null; Find<Button>("UndoButton").Visibility=Visibility.Collapsed; SetStatus(Strings.Get("TaskRestored")); }
         }
         private void SetStatus(string text)
         {

@@ -25,7 +25,7 @@ foreach ($name in @('README.md','LICENSE','THIRD-PARTY-NOTICES.txt')) {
 if ($Test) {
     $testDir = Join-Path $projectRoot 'artifacts'
     New-Item -ItemType Directory -Path $testDir -Force | Out-Null
-    $testArgs = @('/nologo','/target:exe',('/out:'+(Join-Path $testDir 'StorageTests.exe')),('/r:'+(Join-Path $frameworkRoot 'System.Runtime.Serialization.dll')),('/r:'+(Join-Path $frameworkRoot 'System.Core.dll')),(Join-Path $projectRoot 'src\Models.cs'),(Join-Path $projectRoot 'src\ColorMath.cs'),(Join-Path $projectRoot 'src\StateStore.cs'),(Join-Path $projectRoot 'tests\StorageTests.cs'))
+    $testArgs = @('/nologo','/target:exe',('/out:'+(Join-Path $testDir 'StorageTests.exe')),('/r:'+(Join-Path $frameworkRoot 'System.Runtime.Serialization.dll')),('/r:'+(Join-Path $frameworkRoot 'System.Core.dll')),(Join-Path $projectRoot 'src\Models.cs'),(Join-Path $projectRoot 'src\Strings.cs'),(Join-Path $projectRoot 'src\ColorMath.cs'),(Join-Path $projectRoot 'src\StateStore.cs'),(Join-Path $projectRoot 'tests\StorageTests.cs'))
     & $compiler @testArgs
     if ($LASTEXITCODE -ne 0) { throw '测试编译失败。' }
     try {

@@ -138,10 +138,53 @@ internal static class DesktopIntegration
         Invoke(Named(root,"设置"));Pause();GetWindowRect(widget,out rect);
         using(Bitmap preview=Capture(new System.Windows.Rect(rect.L,rect.T,rect.R-rect.L,rect.B-rect.T)))preview.Save(Path.ChangeExtension(report,".scroll-light.png"),ImageFormat.Png);
     }
+    static string WithoutLanguage(string json)
+    { return System.Text.RegularExpressions.Regex.Replace(json,"\"Language\":\"[^\"]*\",?",""); }
+    static void CheckLanguage(AutomationElement root,IntPtr widget,int processId,string data,string report)
+    {
+        Assert(ById(root,"SettingsButton").Current.Name=="设置","legacy tasks retain Chinese before choosing a language");
+        string before=File.ReadAllText(Path.Combine(data,"tasks.json"));
+        double width=root.Current.BoundingRectangle.Width;
+        Invoke(ById(root,"AddToggleButton"));
+        string draft="An unfinished draft / 未提交草稿";
+        ((ValuePattern)ById(root,"NewTask").GetCurrentPattern(ValuePattern.Pattern)).SetValue(draft);
+        Invoke(ById(root,"SettingsButton"));Invoke(ById(root,"LanguageEnglishButton"));
+        Assert(ById(root,"SettingsButton").Current.Name=="Settings"&&ById(root,"NewTask").Current.Name=="New task","English updates button and input accessibility names immediately");
+        Assert(((ValuePattern)ById(root,"NewTask").GetCurrentPattern(ValuePattern.Pattern)).Current.Value==draft,"language switch preserves an unfinished task draft");
+        Assert(WithoutLanguage(before)==WithoutLanguage(File.ReadAllText(Path.Combine(data,"tasks.json"))),"language switch only changes the language preference in saved data");
+        Assert(ById(root,"CountText").Current.Name=="3 tasks"&&ById(root,"CompletedButton").Current.Name.Contains("Completed"),"English task counts and completed heading update");
+        Assert(ById(root,"DataButton").Current.Name=="Open data folder"&&ById(root,"StartupCheck").Current.Name=="Launch at Windows sign-in","English settings and startup labels update");
+        Assert(Math.Abs(root.Current.BoundingRectangle.Width-width)<1,"English keeps the compact window width");
+        ((TogglePattern)Named(root,"整理今天的灵感与素材").GetCurrentPattern(TogglePattern.Pattern)).Toggle();Pause();
+        ((TogglePattern)Named(root,"给重要的项目留出一小时").GetCurrentPattern(TogglePattern.Pattern)).Toggle();Pause();
+        Assert(ById(root,"CountText").Current.Name=="1 task","English singular task count is correct");
+        ((TogglePattern)Named(root,"整理今天的灵感与素材").GetCurrentPattern(TogglePattern.Pattern)).Toggle();Pause();
+        ((TogglePattern)Named(root,"给重要的项目留出一小时").GetCurrentPattern(TogglePattern.Pattern)).Toggle();Pause();
+        Invoke(ById(root,"IconColorButton"));
+        Assert(ById(root,"PickerTargetLabel").Current.Name=="Icon color picker","expanded color picker uses English");
+        Invoke(ById(root,"LanguageChineseButton"));
+        Assert(ById(root,"PickerTargetLabel").Current.Name=="图标色盘"&&ById(root,"CountText").Current.Name=="3 项","switching back updates the open picker and counts");
+        Invoke(ById(root,"LanguageEnglishButton"));Invoke(ById(root,"IconColorButton"));
+        Invoke(Named(root,"Edit or delete task"));
+        AutomationElement menuItem=AutomationElement.RootElement.FindFirst(TreeScope.Descendants,new AndCondition(new PropertyCondition(AutomationElement.ProcessIdProperty,processId),new PropertyCondition(AutomationElement.NameProperty,"Delete task")));
+        Assert(menuItem!=null,"task context menu is translated");Invoke(menuItem);
+        Assert(ById(root,"UndoButton").Current.Name=="Undo delete"&&ById(root,"StatusText").Current.Name=="Deleted · Undo is available","undo action and status are translated");
+        Invoke(ById(root,"LanguageChineseButton"));Invoke(ById(root,"UndoButton"));
+        Assert(Named(root,"整理今天的灵感与素材")!=null,"undo survives a language switch");
+        Invoke(ById(root,"LanguageEnglishButton"));
+        AutomationElement opacity=ById(root,"OpacityInput");opacity.SetFocus();
+        ((ValuePattern)opacity.GetCurrentPattern(ValuePattern.Pattern)).SetValue("200");
+        ById(root,"LanguageEnglishButton").SetFocus();Pause();
+        Assert(ById(root,"StatusText").Current.Name=="Enter an opacity from 0 to 100","validation message follows the selected language");
+        Assert(WithoutLanguage(before)==WithoutLanguage(File.ReadAllText(Path.Combine(data,"tasks.json"))),"language interactions preserve original task order, completion and appearance");
+        RECT bounds;GetWindowRect(widget,out bounds);
+        using(Bitmap preview=Capture(new System.Windows.Rect(bounds.L,bounds.T,bounds.R-bounds.L,bounds.B-bounds.T)))preview.Save(Path.ChangeExtension(report,".english.png"),ImageFormat.Png);
+    }
+
     [STAThread]
     public static int Main(string[] args)
     {
-        string exe=args[0],data=args[1],report=args[2];Process app=null;object shell=null;bool toggled=false;POINT original;GetCursorPos(out original);
+        string exe=args[0],data=args[1],report=args[2];Process app=null;object shell=null;bool toggled=false,minimized=false;POINT original;GetCursorPos(out original);
         try
         {
             string[] sampleTasks={"整理今天的灵感与素材","给重要的项目留出一小时","做完之后，出去走一走","写下今天的第一件事"};
@@ -156,9 +199,31 @@ internal static class DesktopIntegration
             shell.GetType().InvokeMember("ToggleDesktop",BindingFlags.InvokeMethod,null,shell,null);toggled=true;Pause();
             Assert(IsWindowVisible(widget)&&!IsIconic(widget),"Win+D keeps widget visible");
             RECT bounds;GetWindowRect(widget,out bounds);
+            POINT testPoint=new POINT{X=(bounds.L+bounds.R)/2,Y=bounds.T+25};
+            if(GetAncestor(WindowFromPoint(testPoint),2)!=widget)
+            {
+                // Win+D can restore applications when the shell was already showing the desktop.
+                shell.GetType().InvokeMember("MinimizeAll",BindingFlags.InvokeMethod,null,shell,null);
+                minimized=true;toggled=false;Pause();
+            }
+            Assert(GetAncestor(WindowFromPoint(testPoint),2)==widget,"test widget is exposed before sending mouse input");
             using(Bitmap bitmap=new Bitmap(bounds.R-bounds.L,bounds.B-bounds.T))
             {using(Graphics graphics=Graphics.FromImage(bitmap))graphics.CopyFromScreen(bounds.L,bounds.T,0,0,bitmap.Size);bitmap.Save(Path.ChangeExtension(report,".png"),ImageFormat.Png);}
             AutomationElement root=AutomationElement.FromHandle(widget);
+            if(args.Length>3&&args[3]=="--language-only")
+            {
+                CheckLanguage(root,widget,app.Id,data,report);
+                SendMessage(widget,0x0010,IntPtr.Zero,IntPtr.Zero);
+                Assert(app.WaitForExit(5000),"language test closes normally");
+                app=Process.Start(new ProcessStartInfo(exe,"--data-dir \""+data+"\""){UseShellExecute=false,WindowStyle=ProcessWindowStyle.Hidden});
+                widget=WaitForDesktopWindow(app);root=AutomationElement.FromHandle(widget);
+                Assert(ById(root,"SettingsButton").Current.Name=="Settings","restart restores the English interface");
+                Assert(Named(root,sampleTasks[0])!=null,"restart preserves original Chinese task text");
+                Invoke(ById(root,"SettingsButton"));Invoke(ById(root,"LanguageChineseButton"));
+                Assert(ById(root,"SettingsButton").Current.Name=="设置","Chinese remains selectable after restart");
+                SendMessage(widget,0x0010,IntPtr.Zero,IntPtr.Zero);app.WaitForExit(5000);
+                File.WriteAllLines(report,checks,Encoding.UTF8);return 0;
+            }
             if(args.Length>3&&args[3]=="--scroll-only")
             {
                 CheckScrolling(root,widget,report);SendMessage(widget,0x0010,IntPtr.Zero,IntPtr.Zero);app.WaitForExit(3000);
@@ -262,6 +327,7 @@ internal static class DesktopIntegration
         finally
         {
             if(app!=null&&!app.HasExited)app.Kill();
+            if(minimized)shell.GetType().InvokeMember("UndoMinimizeAll",BindingFlags.InvokeMethod,null,shell,null);
             if(toggled)shell.GetType().InvokeMember("ToggleDesktop",BindingFlags.InvokeMethod,null,shell,null);
             if(shell!=null)Marshal.FinalReleaseComObject(shell);
             SetCursorPos(original.X,original.Y);

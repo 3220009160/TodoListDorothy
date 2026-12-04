@@ -1,4 +1,4 @@
-param([switch]$ScrollOnly)
+param([switch]$ScrollOnly,[switch]$LanguageOnly)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $frameworkRoot = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
@@ -13,6 +13,7 @@ $dataPath = Join-Path $runRoot 'Data'
 $reportPath = Join-Path $projectRoot 'artifacts\desktop-integration.txt'
 $testArguments = @((Join-Path $projectRoot 'dist\TodoListDorothy\DesktopTodo.exe'),$dataPath,$reportPath)
 if($ScrollOnly) { $testArguments += '--scroll-only' }
+if($LanguageOnly) { $testArguments += '--language-only' }
 & $testExe @testArguments
 $testExit = $LASTEXITCODE
 Get-Content -LiteralPath $reportPath

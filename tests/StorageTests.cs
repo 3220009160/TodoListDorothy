@@ -24,6 +24,16 @@ internal static class StorageTests
             File.WriteAllText(store.FilePath,legacy);
             AppState old=store.Load();Check(old.BackgroundColor=="#161F2C"&&old.PositionLocked&&old.BackgroundOpacity==.81,"Existing v1 data keeps settings and receives default color");
             Check(old.IconColor==null,"Legacy data keeps automatic icon colors");
+            Check(old.Language=="zh-CN","Existing data without a language retains the Chinese interface");
+            System.Globalization.CultureInfo priorCulture=System.Threading.Thread.CurrentThread.CurrentUICulture;
+            try
+            {
+                System.Threading.Thread.CurrentThread.CurrentUICulture=new System.Globalization.CultureInfo("en-AU");
+                Check(new AppState().Language=="en","Fresh English-system data starts in English");
+                System.Threading.Thread.CurrentThread.CurrentUICulture=new System.Globalization.CultureInfo("zh-TW");
+                Check(new AppState().Language=="zh-CN","Fresh Chinese-system data starts in Chinese");
+            }
+            finally { System.Threading.Thread.CurrentThread.CurrentUICulture=priorCulture; }
             string special="中文任务 / ' \" \\ | $() & \r\n 换行 😀";
             state.Tasks.Add(new TaskItem { Id="one",Text=special,CreatedUtc=DateTime.UtcNow.ToString("o") });
             store.Save(state); AppState loaded=new StateStore(folder).Load();
@@ -47,6 +57,10 @@ internal static class StorageTests
             Check(restored.IconColor=="#F2A65A"&&restored.BackgroundColor=="#EADAC6","Custom icon color is independent and survives restart");
             colored.IconColor=null;appearance.Save(colored);Check(appearance.Load().IconColor==null,"Automatic icon color preference persists");
             colored.IconColor="invalid";appearance.Save(colored);Check(appearance.Load().IconColor==null,"Invalid saved icon color falls back to automatic");
+            colored.Language="en";appearance.Save(colored);restored=new StateStore(migrated).Load();
+            Check(restored.Language=="en"&&restored.Tasks[0].Text==special&&restored.BackgroundColor=="#EADAC6"&&restored.BackgroundOpacity==0,"English choice persists without changing tasks or appearance");
+            colored.Language="zh-CN";appearance.Save(colored);Check(new StateStore(migrated).Load().Language=="zh-CN","Switching back to Chinese persists");
+            colored.Language="invalid";appearance.Save(colored);Check(appearance.Load().Language=="zh-CN","Unknown saved language falls back safely");
             File.WriteAllText(store.FilePath,"bad"); File.WriteAllText(store.FilePath+".bak","bad");
             bool rejected=false; try{store.Load();}catch(InvalidDataException){rejected=true;}
             Check(rejected && File.ReadAllText(store.FilePath)=="bad","Both corrupt files fail safely without erasing tasks");

@@ -61,7 +61,7 @@ try {
     if (@($state.Tasks).Count -ne 0) { throw 'Fresh installation has unexpected tasks' }
     $report.Add('PASS clean extraction starts without arguments or installation and creates its own Data folder')
     $state.Tasks = @([PSCustomObject]@{Id='portable-sample';Text='迁移测试：中文事项';Done=$true;CreatedUtc='2026-12-05T00:00:00Z'})
-    $state.PositionLocked=$true;$state.BackgroundColor='#486A82';$state.IconColor='#E6B566';$state.BackgroundOpacity=0.65
+    $state.PositionLocked=$true;$state.BackgroundColor='#486A82';$state.IconColor='#E6B566';$state.BackgroundOpacity=0.65;$state.Language='en'
     [IO.File]::WriteAllText($statePath,($state | ConvertTo-Json -Depth 20),[Text.UTF8Encoding]::new($false))
     $window = Start-TestApp $first
     $tcp=0;$udp=0
@@ -81,6 +81,9 @@ try {
     $window = Start-TestApp $second
     Add-Type -AssemblyName UIAutomationClient
     $root = [Windows.Automation.AutomationElement]::FromHandle($window)
+    $settings = $root.FindFirst([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::AutomationIdProperty,'SettingsButton'))
+    if ($null -eq $settings -or $settings.Current.Name -ne 'Settings') { throw 'Migrated interface language was not restored' }
+    $report.Add('PASS English interface preference survives restart and folder migration')
     $task = $root.FindFirst([Windows.Automation.TreeScope]::Descendants,[Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty,'迁移测试：中文事项'))
     if ($null -eq $task -or $task.GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne [Windows.Automation.ToggleState]::On) { throw 'Migrated task did not render completed' }
     Stop-TestApp $window

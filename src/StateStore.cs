@@ -8,7 +8,8 @@ namespace DesktopTodo
     {
         public string DirectoryPath { get; private set; }
         public string FilePath { get { return Path.Combine(DirectoryPath, "tasks.json"); } }
-        public string RecoveryNotice { get; private set; }
+        private bool recovered;
+        public string RecoveryNotice { get { return recovered ? Strings.Get("DataRecovered") : null; } }
 
         public StateStore(string directory) { DirectoryPath = Path.GetFullPath(directory); }
 
@@ -17,7 +18,7 @@ namespace DesktopTodo
             using (FileStream stream = File.OpenRead(path))
             {
                 AppState value = (AppState)new DataContractJsonSerializer(typeof(AppState)).ReadObject(stream);
-                if (value == null) throw new InvalidDataException("数据文件为空。");
+                if (value == null) throw new InvalidDataException(Strings.Get("EmptyData"));
                 value.Validate();
                 return value;
             }
@@ -43,7 +44,7 @@ namespace DesktopTodo
         {
             AppState backup;
             try { backup = Read(FilePath + ".bak"); }
-            catch { throw new InvalidDataException("任务文件无法读取，备份也不可用。原文件已保留，请检查 Data 文件夹。", original); }
+            catch { throw new InvalidDataException(Strings.Get("UnreadableData"), original); }
             string saved = FilePath + ".damaged-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
             if (File.Exists(FilePath)) File.Copy(FilePath, saved, false);
             // Restore through a separate file without replacing the known-good backup.
@@ -51,7 +52,7 @@ namespace DesktopTodo
             File.Copy(FilePath + ".bak", pending);
             if (File.Exists(FilePath)) File.Replace(pending, FilePath, null);
             else File.Move(pending, FilePath);
-            RecoveryNotice = "已从上一次备份恢复；损坏文件已留在 Data 文件夹。";
+            recovered = true;
             return backup;
         }
 

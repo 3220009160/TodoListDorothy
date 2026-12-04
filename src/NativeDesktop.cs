@@ -51,14 +51,14 @@ namespace DesktopTodo
 
         internal static void Attach(IntPtr hwnd, IntPtr host)
         {
-            if (host == IntPtr.Zero) throw new InvalidOperationException("暂时未找到 Windows 桌面，请从托盘重试连接桌面。");
+            if (host == IntPtr.Zero) throw new InvalidOperationException(Strings.Get("DesktopNotFound"));
             // Own the popup by Explorer, while retaining a top-level layered surface.
             // WPF layered child windows do not reliably compose above wallpaper on Windows 11.
             long style = GetLong(hwnd, -16);
             SetLong(hwnd, -16, (style & ~0x40000000L) | 0x80000000L);
             SetLong(hwnd, -20, (GetLong(hwnd, -20) | 0x80L) & ~0x40008L);
             SetLong(hwnd, -8, host.ToInt64());
-            if (GetParent(hwnd) != host) throw new InvalidOperationException("无法连接到桌面层。");
+            if (GetParent(hwnd) != host) throw new InvalidOperationException(Strings.Get("DesktopAttachFailed"));
             SetWindowPos(hwnd, new IntPtr(1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 | 0x0020);
         }
 

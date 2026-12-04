@@ -1,20 +1,20 @@
 # TodoListDorothy · 桌面清单
 
-📝 一款轻量的 Windows 桌面待办清单，便携包仅约 7 MB 📦。支持半透明背景、自定义配色 🎨、位置锁定 🔒 和开机启动 🚀，任务自动保存，离线使用，解压即用。
+📝 一款轻量的 Windows 桌面待办清单，便携包仅约 7 MB 📦。支持半透明背景、自定义配色 🎨、位置锁定 🔒、开机启动 🚀 和中英切换 🌐，任务自动保存，离线使用，解压即用。
 
-📝 A lightweight Windows desktop to-do list in an approximately 7 MB portable package 📦. Features a translucent background, custom colors 🎨, position locking 🔒, and launch at sign-in 🚀. Tasks save automatically. Works offline—just extract and run.
+📝 A lightweight Windows desktop to-do list in an approximately 7 MB portable package 📦. Features a translucent background, custom colors 🎨, position locking 🔒, launch at sign-in 🚀, and Chinese/English interfaces 🌐. Tasks save automatically. Works offline—just extract and run.
 
 **[下载便携版 / Download portable app](https://github.com/3220009160/TodoListDorothy/releases/latest)** · [源代码 / Source code](https://github.com/3220009160/TodoListDorothy)
 
 清单固定在桌面层，其他软件窗口可以盖住它。免费、离线、便携，不需要 Rainmeter、浏览器引擎、账号或云端。
 
-**语言 / Language:** 支持中文、英文及中英混合任务；当前设置、菜单和提示为中文，尚无语言切换。 English and mixed Chinese/English tasks are supported. The interface, menus, and tooltips are currently in Chinese; there is no language switch yet.
+**语言 / Language:** 打开设置，在 **Language / 语言** 中选择 **简体中文** 或 **English**；立即生效并自动保存，重启及迁移后保留。任务内容不会翻译或改变。 Open Settings and choose **简体中文** or **English** under **Language / 语言**. The interface changes immediately, and your choice is saved across restarts and migration. Task text stays exactly as entered.
 
 ## Quick start (English)
 
 1. Download `TodoListDorothy-<version>-portable.zip` from **Releases**, extract the entire folder to a writable location, then open `DesktopTodo.exe`. Requires Windows 10/11 with .NET Framework 4.8; no editor, SDK, or font installation is needed.
 2. Click **+**, type a task, and press **Enter**. Click its checkbox to complete or restore it. The task's **···** menu offers edit and delete.
-3. Drag the short lines at the top to move the widget; click the lock icon to lock or unlock its position. Settings control opacity, background/icon colors, and optional launch at Windows sign-in.
+3. Drag the short lines at the top to move the widget; click the lock icon to lock or unlock its position. Settings control language, opacity, background/icon colors, and optional launch at Windows sign-in. When upgrading from a Chinese-only version, select **English** in the **Language / 语言** row.
 4. Tasks and settings save automatically in `Data` next to the program. To move to another computer, quit from the system tray and copy the entire folder including `Data`. Enable launch at sign-in again on the destination computer.
 
 The clean release ZIP contains no personal tasks or settings. To share the app, send that ZIP; your own running folder contains your data. The app itself makes no network requests and has no telemetry. Files are stored locally as unencrypted JSON. Source code uses the MIT license; the bundled Noto Sans SC font uses SIL OFL 1.1. See `LICENSE` and `THIRD-PARTY-NOTICES.txt` for details, including the supplied icon's separate rights.
@@ -29,6 +29,7 @@ The portable ZIP is about 7 MB and extracts to about 8 MB, mostly the bundled fo
 - 任务右侧的 `···` 可以编辑或删除；删除后可以点击右下角撤销。编辑时回车保存，Esc 取消。
 - **拖动顶部中间的空白或短线区域移动。右上角锁形按钮切换锁定 / 解锁。** 锁定只限制移动，仍可添加和完成任务。
 - 主界面没有标题、日期或空白提示语；宽度为 300 个逻辑像素，高度随内容自动收缩，任务较多时在列表内滚动。
+- 设置中的 **Language / 语言** 可即时切换中英文，包括菜单、托盘、提示和任务计数。旧版数据升级后保留中文；全新安装按 Windows 显示语言选择中文或英文，其他系统语言回退到英文。之后以手动选择为准。
 - 设置里可以用滑条调整背景不透明度，也可以直接输入 **0–100** 的数值（支持一位小数），按回车或点击别处确认。文字不会随背景一起变透明。
 - 点击“背景颜色”旁的色块展开色盘：下方彩条选择色相，上方色盘选择饱和度和明度。也可以直接输入六位十六进制颜色值，如 `#486A82`。颜色和不透明度会自动保存，浅色背景会配深色文字。
 - 点击“图标颜色”旁的色块，用色盘选择加号、锁、设置、任务勾选等图标的统一颜色；也可输入六位颜色值。它与背景颜色分别保存，重启后保留。点击旁边的“自动”恢复随背景配色。
@@ -40,7 +41,7 @@ The portable ZIP is about 7 MB and extracts to about 8 MB, mostly the bundled fo
 
 ## 数据与迁移
 
-所有任务、完成状态、窗口位置、位置锁定、透明度、背景颜色和图标颜色保存在程序旁边：
+所有任务、完成状态、界面语言、窗口位置、位置锁定、透明度、背景颜色和图标颜色保存在程序旁边：
 
 ```text
 TodoListDorothy/
@@ -56,6 +57,8 @@ TodoListDorothy/
 ```
 
 **迁移到另一台 Windows 电脑：先从托盘退出，再复制整个文件夹（包括 Data）过去，双击运行。** 任务文件没有绑定原电脑、账户、绝对路径或联网服务。新电脑的屏幕布局不同时，清单会移回可见区域。
+
+**升级 / Upgrade:** 先退出程序，将新版便携包内的文件复制到现有程序文件夹并替换同名程序文件，保留已有 `Data` 文件夹。退出前可先备份 `Data`。 Quit the app, copy the new portable package contents into the existing app folder, and replace application files while keeping `Data`. You can back up `Data` before upgrading.
 
 开机启动是每台电脑的设置，不会随文件夹迁移。到新电脑后重新勾选开机启动；在同一台电脑移动程序文件夹后也需重新勾选。开机启动只创建当前用户 Startup 文件夹中的 `DesktopTodo.lnk`，不需要管理员权限。
 
@@ -105,6 +108,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Build.ps1 -Test
 # 在实际桌面上测试输入、完成、锁定拖动、窗口覆盖、Win+D 和重启恢复
 .\scripts\Test-Desktop.ps1
 
+# 中英切换、草稿与撤销保留、菜单提示和重启恢复
+.\scripts\Test-Desktop.ps1 -LanguageOnly
+
 # 生成干净便携包和源码包
 .\scripts\Package.ps1
 
@@ -122,6 +128,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\Build.ps1 -Test
 - 便携发行包不包含个人任务；需要迁移自己的任务时，手工复制正在使用的完整程序目录。
 
 本项目不会自动上传到 GitHub，也不收集使用数据。
+
+## 1.4.0
+
+新增简体中文 / English 即时切换并保存选择，覆盖设置、任务操作、计数、提示、托盘和无障碍名称；兼容已有任务与外观设置。新增语言迁移与界面操作检查。
+
+Adds persistent Chinese/English switching for settings, task actions, counts, messages, tray menus, and accessibility names. Existing tasks and appearance settings are preserved. Includes language persistence and UI interaction checks.
 
 ## 1.3.2
 
