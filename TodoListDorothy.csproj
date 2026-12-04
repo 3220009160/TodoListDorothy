@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition="'$(Configuration)'==''">Release</Configuration>
+    <Platform Condition="'$(Platform)'==''">AnyCPU</Platform>
+    <OutputType>WinExe</OutputType><TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <RootNamespace>DesktopTodo</RootNamespace><AssemblyName>DesktopTodo</AssemblyName>
+    <OutputPath>bin\$(Configuration)\</OutputPath><PlatformTarget>AnyCPU</PlatformTarget>
+    <ApplicationManifest>src\app.manifest</ApplicationManifest><ApplicationIcon>assets\TodoListDorothyIcon.ico</ApplicationIcon>
+    <AppConfig>src\App.config</AppConfig><Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System"/><Reference Include="System.Core"/><Reference Include="System.Runtime.Serialization"/>
+    <Reference Include="System.Drawing"/><Reference Include="System.Windows.Forms"/><Reference Include="System.Xaml"/>
+    <Reference Include="WindowsBase"/><Reference Include="PresentationCore"/><Reference Include="PresentationFramework"/>
+    <Compile Include="src\*.cs"/>
+    <EmbeddedResource Include="src\View.xaml"><LogicalName>DesktopTodo.View.xaml</LogicalName></EmbeddedResource>
+    <Content Include="assets\fonts\**\*"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+    <Content Include="LICENSE;README.md;THIRD-PARTY-NOTICES.txt"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets"/>
+</Project>

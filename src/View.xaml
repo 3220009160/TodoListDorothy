@@ -1,0 +1,147 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:DesktopTodo;assembly=DesktopTodo">
+  <Grid.Resources>
+    <SolidColorBrush x:Key="Ink" Color="#F0F4F8"/><SolidColorBrush x:Key="Muted" Color="#A9B6C5"/><SolidColorBrush x:Key="Accent" Color="#8BE0CA"/>
+    <SolidColorBrush x:Key="Surface" Color="#12FFFFFF"/>
+    <SolidColorBrush x:Key="IconInk" Color="#A9B6C5"/><SolidColorBrush x:Key="IconAccent" Color="#8BE0CA"/>
+    <Style x:Key="ScrollArrow" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Delay" Value="300"/><Setter Property="Interval" Value="60"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton">
+        <Border Background="Transparent"><ContentPresenter x:Name="arrow" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.35"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="arrow" Property="Opacity" Value="0.7"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="arrow" Property="Opacity" Value="1"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="arrow" Property="Opacity" Value="0.15"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="ScrollPage" TargetType="RepeatButton">
+      <Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="TaskScrollBar" TargetType="ScrollBar">
+      <Setter Property="Width" Value="12"/><Setter Property="MinWidth" Value="0"/><Setter Property="MinHeight" Value="0"/><Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+        <Grid Background="Transparent">
+          <Grid.RowDefinitions><RowDefinition Height="12"/><RowDefinition Height="*"/><RowDefinition Height="12"/></Grid.RowDefinitions>
+          <RepeatButton Style="{StaticResource ScrollArrow}" Command="{x:Static ScrollBar.LineUpCommand}" AutomationProperties.Name="向上滚动"><Path Data="M 0,3 L 3,0 L 6,3 Z" Fill="{DynamicResource IconInk}"/></RepeatButton>
+          <Track x:Name="PART_Track" Grid.Row="1" Orientation="Vertical" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}" ViewportSize="{TemplateBinding ViewportSize}">
+            <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="{x:Static ScrollBar.PageUpCommand}"/></Track.DecreaseRepeatButton>
+            <Track.Thumb><Thumb MinHeight="18" AutomationProperties.Name="滚动滑块"><Thumb.Template><ControlTemplate TargetType="Thumb">
+              <Grid Background="Transparent"><Border x:Name="handle" Width="5" CornerRadius="2.5" Background="{DynamicResource IconInk}" Opacity="0.3" Margin="0,1"/></Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="handle" Property="Opacity" Value="0.55"/></Trigger>
+                <Trigger Property="IsDragging" Value="True"><Setter TargetName="handle" Property="Opacity" Value="0.8"/></Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+            <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource ScrollPage}" Command="{x:Static ScrollBar.PageDownCommand}"/></Track.IncreaseRepeatButton>
+          </Track>
+          <RepeatButton Grid.Row="2" Style="{StaticResource ScrollArrow}" Command="{x:Static ScrollBar.LineDownCommand}" AutomationProperties.Name="向下滚动"><Path Data="M 0,0 L 6,0 L 3,3 Z" Fill="{DynamicResource IconInk}"/></RepeatButton>
+        </Grid>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontSize" Value="12"/></Style>
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8,5"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="11"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid x:Name="surface">
+          <Border Background="{TemplateBinding Background}" CornerRadius="7" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+          <Border x:Name="outline" BorderBrush="Transparent" BorderThickness="1" CornerRadius="7" IsHitTestVisible="False"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="outline" Property="BorderBrush" Value="{DynamicResource Muted}"/></Trigger>
+          <Trigger Property="IsPressed" Value="True"><Setter TargetName="surface" Property="Opacity" Value="0.6"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="outline" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Cursor" Value="Hand"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Grid Background="Transparent"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+          <Border x:Name="box" Width="17" Height="17" Background="Transparent" CornerRadius="5" BorderBrush="{DynamicResource IconInk}" BorderThickness="1" Margin="0,0,8,0" VerticalAlignment="Center">
+            <Path x:Name="tick" Data="M 3,7 L 6,10 L 12,4" Stroke="{DynamicResource IconAccent}" StrokeThickness="1.6" Visibility="Collapsed"/>
+          </Border><ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+        </Grid><ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="box" Property="Background" Value="{DynamicResource Surface}"/><Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource IconAccent}"/><Setter TargetName="tick" Property="Visibility" Value="Visible"/></Trigger>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource IconAccent}"/></Trigger>
+          <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource IconAccent}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Background" Value="Transparent"/><Setter Property="CaretBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="SelectionBrush" Value="#607ED9C3"/><Setter Property="BorderThickness" Value="0"/><Setter Property="FontSize" Value="12"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+  </Grid.Resources>
+  <Border x:Name="Panel" CornerRadius="13" BorderBrush="#2EFFFFFF" BorderThickness="1" Padding="12">
+    <Grid>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid x:Name="DragHeader" Height="30" Background="Transparent" ToolTip="拖动空白处移动；锁形按钮可锁定位置">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Button x:Name="AddToggleButton" Width="29" Height="29" Padding="8" Background="Transparent" ToolTip="添加事项" AutomationProperties.Name="展开添加任务"><Path x:Name="AddIcon" Data="M 0,6 L 12,6 M 6,0 L 6,12" Stroke="{DynamicResource IconAccent}" StrokeThickness="1.6"/></Button>
+        <Path x:Name="DragGrip" Grid.ColumnSpan="4" Data="M 0,0 L 22,0 M 0,4 L 22,4" Stroke="{DynamicResource IconInk}" StrokeThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+        <Button x:Name="LockButton" Grid.Column="2" Width="29" Height="29" Padding="5" Background="Transparent" Margin="0,0,3,0" AutomationProperties.Name="锁定或解锁位置">
+          <Path x:Name="LockIcon" Width="18" Height="18" Data="M 5,7 L 5,4 C 5,0 12,0 12,4 M 4,7 L 14,7 L 14,15 L 4,15 Z M 9,10 L 9,12" Stroke="{DynamicResource IconInk}" StrokeThickness="1.3"/>
+        </Button>
+        <Button x:Name="SettingsButton" Grid.Column="3" Width="29" Height="29" Padding="6" Background="Transparent" ToolTip="设置" AutomationProperties.Name="设置"><Path x:Name="SettingsIcon" Data="M 1,4 L 17,4 M 1,10 L 17,10 M 6,1 L 6,7 M 12,7 L 12,13" Stroke="{DynamicResource IconInk}" StrokeThickness="1.3"/></Button>
+      </Grid>
+      <Border x:Name="Composer" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource Surface}" CornerRadius="8" Padding="8,5" Margin="0,8,0,0">
+        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBox x:Name="NewTask" MaxLength="1000" ToolTip="回车添加，Esc 取消" AutomationProperties.Name="新任务" Margin="0,0,6,0"/>
+          <TextBlock x:Name="Placeholder" Text="输入事项…" FontSize="11" Foreground="{DynamicResource Muted}" Opacity="0.7" IsHitTestVisible="False" VerticalAlignment="Center"/>
+          <Button x:Name="AddButton" Grid.Column="1" Width="27" Height="27" Padding="7" ToolTip="确认添加" AutomationProperties.Name="添加任务"><Path Data="M 0,6 L 4,10 L 12,1" Stroke="{DynamicResource IconAccent}" StrokeThickness="1.5"/></Button>
+        </Grid>
+      </Border>
+      <Grid x:Name="TaskHeading" Grid.Row="2" Margin="0,10,0,6"><TextBlock Text="待完成" FontSize="10" Foreground="{DynamicResource Muted}"/><TextBlock x:Name="CountText" HorizontalAlignment="Right" FontSize="10" Foreground="{DynamicResource IconAccent}"/></Grid>
+      <ScrollViewer x:Name="TaskScroll" Grid.Row="3" MaxHeight="220" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer.Template><ControlTemplate TargetType="ScrollViewer">
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" CanContentScroll="{TemplateBinding CanContentScroll}" Margin="{TemplateBinding Padding}"/>
+            <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Style="{StaticResource TaskScrollBar}" Orientation="Vertical" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+          </Grid>
+        </ControlTemplate></ScrollViewer.Template>
+        <StackPanel><StackPanel x:Name="TasksPanel"/><Button x:Name="CompletedButton" HorizontalAlignment="Left" Background="Transparent" Padding="0,8,0,6" Foreground="{DynamicResource Muted}" FontSize="10"/><StackPanel x:Name="CompletedPanel"/></StackPanel>
+      </ScrollViewer>
+      <Border x:Name="SettingsPanel" Grid.Row="4" Visibility="Collapsed" Background="{DynamicResource Surface}" CornerRadius="9" Padding="10" Margin="0,10,0,0">
+        <StackPanel>
+          <Grid Margin="0,0,0,5"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="背景不透明度" FontSize="11" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" Background="{DynamicResource Surface}" CornerRadius="5" Padding="5,2"><StackPanel Orientation="Horizontal"><TextBox x:Name="OpacityInput" Width="36" MaxLength="6" TextAlignment="Right" AutomationProperties.Name="不透明度数值" ToolTip="输入 0–100，回车确认"/><TextBlock Text="%" Margin="3,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Muted}"/></StackPanel></Border>
+          </Grid>
+          <Slider x:Name="OpacitySlider" Minimum="0" Maximum="100" TickFrequency="1" Margin="0,0,0,10" AutomationProperties.Name="背景不透明度"/>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="背景颜色" VerticalAlignment="Center" FontSize="11"/>
+            <TextBox x:Name="ColorHexInput" Grid.Column="1" Width="70" MaxLength="7" Margin="0,0,6,0" TextAlignment="Right" AutomationProperties.Name="背景颜色值" ToolTip="输入十六进制颜色，例如 #486A82"/>
+            <Button x:Name="ColorButton" Grid.Column="2" Padding="2" Width="29" Height="25" ToolTip="展开色盘" AutomationProperties.Name="展开色盘"><Border x:Name="ColorSwatch" Width="23" Height="19" CornerRadius="4" BorderBrush="#80A9B6C5" BorderThickness="1"/></Button>
+          </Grid>
+          <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="图标颜色" VerticalAlignment="Center" FontSize="11"/>
+            <Button x:Name="ResetIconColorButton" Grid.Column="1" Content="自动" Padding="5,3" Background="Transparent" FontSize="9" ToolTip="恢复随背景自动配色" AutomationProperties.Name="恢复图标自动配色"/>
+            <TextBox x:Name="IconColorHexInput" Grid.Column="2" Width="70" MaxLength="7" Margin="0,0,6,0" TextAlignment="Right" AutomationProperties.Name="图标颜色值" ToolTip="输入十六进制图标颜色"/>
+            <Button x:Name="IconColorButton" Grid.Column="3" Padding="2" Width="29" Height="25" ToolTip="展开图标色盘" AutomationProperties.Name="展开图标色盘"><Border x:Name="IconColorSwatch" Width="23" Height="19" CornerRadius="4" BorderBrush="#80A9B6C5" BorderThickness="1"/></Button>
+          </Grid>
+          <StackPanel x:Name="ColorPickerPanel" Visibility="Collapsed" Margin="0,10,0,0">
+            <TextBlock x:Name="PickerTargetLabel" FontSize="10" Foreground="{DynamicResource Muted}" Margin="0,0,0,6"/>
+            <local:ColorSurface x:Name="SVPicker" Height="106" ClipToBounds="True" Cursor="Cross" Focusable="True" ToolTip="点击或拖动选色；方向键微调" AutomationProperties.Name="饱和度与明度色盘">
+              <Rectangle x:Name="HueBase"/>
+              <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#FFFFFFFF" Offset="0"/><GradientStop Color="#00FFFFFF" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+              <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+              <Canvas IsHitTestVisible="False"><Ellipse x:Name="SVMarker" Width="10" Height="10" Stroke="White" StrokeThickness="2" Fill="#20000000"/></Canvas>
+            </local:ColorSurface>
+            <local:ColorSurface x:Name="HuePicker" Height="15" Margin="0,10,0,2" ClipToBounds="True" Cursor="Hand" Focusable="True" ToolTip="选择色相；左右键微调" AutomationProperties.Name="色相条">
+              <Rectangle><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="Red" Offset="0"/><GradientStop Color="Yellow" Offset="0.1667"/><GradientStop Color="Lime" Offset="0.3333"/><GradientStop Color="Cyan" Offset="0.5"/><GradientStop Color="Blue" Offset="0.6667"/><GradientStop Color="Magenta" Offset="0.8333"/><GradientStop Color="Red" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+              <Canvas IsHitTestVisible="False"><Rectangle x:Name="HueMarker" Width="5" Height="15" Stroke="White" StrokeThickness="1.5" Fill="#30000000"/></Canvas>
+            </local:ColorSurface>
+          </StackPanel>
+          <CheckBox x:Name="StartupCheck" Content="登录 Windows 后自动显示" FontSize="10" Margin="0,13,0,9"/>
+          <Button x:Name="DataButton" Content="打开数据文件夹" HorizontalAlignment="Left" FontSize="10"/>
+        </StackPanel>
+      </Border>
+      <Grid x:Name="Footer" Grid.Row="5" Margin="0,9,0,0" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock x:Name="StatusText" FontSize="10" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        <Button x:Name="UndoButton" Grid.Column="1" Content="撤销删除" Padding="6,2" FontSize="10" Visibility="Collapsed"/>
+      </Grid>
+    </Grid>
+  </Border>
+</Grid>

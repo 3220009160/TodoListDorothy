@@ -1,0 +1,24 @@
+TodoListDorothy / 桌面清单 (DesktopTodo.exe)
+
+Application source and original UI artwork: MIT (see LICENSE).
+
+Application icon: supplied by the user, named TodoListDorothyIcon.png.
+assets/TodoListDorothyIcon.png preserves that source image;
+assets/TodoListDorothyIcon.ico contains resized
+Windows icon frames without redesigning the artwork. The source-code MIT
+license does not grant rights to separately supplied icon artwork; those
+rights remain with the original rightsholder.
+
+Bundled font: Noto Sans SC Regular (unmodified)
+Font copyright: © 2014-2021 Adobe (http://www.adobe.com/).
+Upstream: https://github.com/notofonts/noto-cjk
+File: Sans/SubsetOTF/SC/NotoSansSC-Regular.otf
+License: SIL Open Font License 1.1; full text: assets/fonts/OFL.txt
+Copyright and font metadata remain embedded in the original font file.
+The font may be used commercially and redistributed with this application
+under the OFL conditions. The font is not relicensed under the MIT license.
+Do not sell the font by itself; retain its license when sharing this folder.
+
+Windows, WPF, .NET Framework, Explorer and system libraries are provided by
+Microsoft Windows and are not bundled or relicensed by this project.
+No Rainmeter, browser engine, cloud service, telemetry or account is required.
